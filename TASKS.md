@@ -4,8 +4,8 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 
 ## 1. Fundação e segurança
 
-- [ ] Scaffold e migrations com identidade, classificação, integridade, auditoria e sessão. Aceite 01–05, 07–11, 14, 16–18, 21.
-- [ ] Auth, provisionamento, revogação e API. Aceite 14–18. Gate: lint, tipos e integração SQL com papéis, concorrência e expiração.
+- [x] Scaffold e migrations com identidade, classificação, integridade, auditoria e sessão. Aceite 01–05, 07–11, 14, 16–18, 21. Migrations aplicadas e integração local executada.
+- [x] Auth, provisionamento, revogação e API. Gate local: lint, tipos, contas fictícias pelo fluxo interno, concorrência, expiração e revogação com socket aberto. O login nativo depende da configuração hospedada.
 
 ## 2. Experiência pública e painel
 
@@ -15,4 +15,4 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 ## 3. Validação e operação
 
 - [ ] Matriz 01–22, smoke, configuração gratuita e instruções ao organizador. Gate: repetir suíte e registrar resultados reais.
-- [ ] Produção e aceite externo. Dependências: fotos reais e exportação Stitch, lista de sócios, telefones via canal seguro, acesso aos projetos gratuitos e orientação de retenção. Horário e prazo podem ficar em branco.
+- [ ] Produção e aceite externo. A exportação do Stitch e as fotos foram fornecidas e integradas. Pendências: autorização no Vercel, confirmação de Supabase Free e da visibilidade do repositório, lista oficial, telefones via canal seguro e política de retenção. Horário e prazo podem ficar em branco.

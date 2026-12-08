@@ -1,0 +1,30 @@
+project_id = "rsvp-inimigos"
+
+[api]
+port = 54621
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+port = 54622
+shadow_port = 54620
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[auth]
+site_url = "http://localhost:3000"
+jwt_expiry = 300
+enable_signup = false
+
+[auth.email]
+enabled = true
+
+[auth.sms]
+# A CLI local exige um provedor para habilitar telefone. Teste com o identificador interno.
+enabled = false
+enable_confirmations = false
+
+[realtime]
+enabled = true

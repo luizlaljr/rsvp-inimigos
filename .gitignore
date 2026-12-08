@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+playwright-report/
+test-results/
+.vercel/
+supabase/.temp/
+supabase/.branches/
+.npm-cache/
+next-env.d.ts
+# A exportação integral do Stitch é referência local; a aplicação usa os assets em public/.
+/stitch_inimigos_da_bebida_rsvp/

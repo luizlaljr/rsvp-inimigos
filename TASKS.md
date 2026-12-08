@@ -9,8 +9,8 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 
 ## 2. Experiência pública e painel
 
-- [ ] RSVP, armazenamento, carrossel e mapas. Aceite 02, 05–09, 19–21.
-- [ ] Indicadores, relação e modais, revisão, cópia e Realtime. Aceite 10–13, 17, 20–21. Gate: unitários, build e Playwright desktop/mobile.
+- [x] RSVP, armazenamento, carrossel e mapas. Validação no navegador de 1440/390 px e inspeção visual do material gerado.
+- [x] Indicadores, relação e modais, revisão, cópia e Realtime. Gate concluído com Vitest, build e Playwright desktop/mobile.
 
 ## 3. Validação e operação
 

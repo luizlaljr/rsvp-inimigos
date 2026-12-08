@@ -13,11 +13,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "node --env-file-if-exists=.env.local scripts/test-db.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "next build && playwright test",
     "admins": "node --env-file-if-exists=.env.local scripts/admins.mjs"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/spline-sans-mono": "^5.3.1",
     "@fontsource/alata": "^5.3.1",
     "@radix-ui/react-dialog": "^1.1.0",
     "@supabase/supabase-js": "^2.108.0",

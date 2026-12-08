@@ -19,4 +19,5 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 - [x] Cadastro em lote por arquivo local. Lint, TypeScript e 8 testes Vitest aprovados. Smoke no Supabase local cadastrou duas contas fictícias e confirmou que repetir o arquivo preserva as contas existentes. O arquivo nominal fica fora do Git e dos deploys.
 - [x] Provisionamento em produção. Consulta de 08/12/2026 confirmou 11 administradores ativos.
 - [x] Revisar a classificação conforme decisão da organização. Novos RSVPs entram como convidados, o painel pode marcar Sócio sem lista prévia e a revisão de duplicidades continua entre confirmações. Lint, TypeScript, 8 testes unitários, integração de banco e 6 cenários Playwright desktop/mobile aprovados.
-- [ ] Abrir as confirmações em produção e validar o formulário público. A política de retenção segue pendente. Horário e prazo podem ficar em branco.
+- [x] Abrir as confirmações em produção. A abertura foi auditada e verificada na API e no formulário em tela mobile. A classificação de sócio é feita exclusivamente na confirmação pelo painel, sem lista prévia.
+- [ ] Definir a política de retenção com a organização.

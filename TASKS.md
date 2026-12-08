@@ -15,4 +15,4 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 ## 3. Validação e operação
 
 - [x] Matriz 01–22, smoke local, documentação de operação gratuita e verificação independente. Correções e evidências em [TESTES.md](TESTES.md).
-- [ ] Produção e aceite externo. A exportação do Stitch e as fotos foram fornecidas e integradas. Pendências: autorização no Vercel, confirmação de Supabase Free e da visibilidade do repositório, lista oficial, telefones via canal seguro e política de retenção. Horário e prazo podem ficar em branco.
+- [ ] Produção e aceite externo. Código enviado ao GitHub e quatro migrations aplicadas ao Supabase. Login nativo sem SMS, JWT de 300 s e bloqueio de leituras anônimas confirmados em produção. Projeto Vercel Hobby vinculado e preset Next.js configurado. Pendências: duas variáveis privadas da Vercel, deploy e smoke HTTP, lista oficial, telefones por canal seguro e política de retenção. Horário e prazo podem ficar em branco.

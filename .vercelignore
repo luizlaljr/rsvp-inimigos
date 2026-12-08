@@ -1,0 +1,7 @@
+.env*
+.npm-cache/
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/
+/stitch_inimigos_da_bebida_rsvp/

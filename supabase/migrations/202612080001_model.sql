@@ -28,9 +28,9 @@ create table public.events (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-insert into public.events (id, name, event_date, address, latitude, longitude)
+insert into public.events (id, name, event_date, address, latitude, longitude, rsvp_enabled)
 values ('38bb0f48-09ca-45b1-a8cb-ad19d4723bbb', 'Encontro Inimigos da Bebida', '2026-12-19',
-  'Estrada do Mazomba, nº 1490, esquina com a Rua Safira, Itaguaí – RJ', -22.852596282958984, -43.827816009521484);
+  'Estrada do Mazomba, nº 1490, esquina com a Rua Safira, Itaguaí – RJ', -22.852596282958984, -43.827816009521484, false);
 
 create table public.members (
   id uuid primary key default gen_random_uuid(),

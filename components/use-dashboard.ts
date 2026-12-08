@@ -127,9 +127,10 @@ export function useDashboard() {
   function change(action: AdminAction) {
     return serial(async () => {
       try {
-        await api("/api/admin", action);
+        const result = await api<{ review_required?: boolean }>("/api/admin", action);
         if (action.action === "logout") reset();
         else await fetchSnapshot();
+        if (result.review_required) throw new ApiError(409, "Há novos candidatos para esta identidade. Compare os nomes atualizados e confirme sua decisão.");
       } catch (failure) {
         if (failure instanceof ApiError && failure.status === 401) reset("Sessão encerrada. Entre novamente.");
         throw failure;

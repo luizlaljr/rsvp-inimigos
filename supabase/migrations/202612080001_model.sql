@@ -84,6 +84,8 @@ create table public.admins (
   active boolean not null default true,
   last_login_at timestamptz,
   credential_version uuid not null default gen_random_uuid(),
+  rotation_id uuid,
+  rotation_until timestamptz,
   created_at timestamptz not null default now()
 );
 create table public.admin_sessions (
@@ -102,6 +104,7 @@ create table public.duplicate_reviews (
   rsvp_id uuid references public.rsvps,
   candidates jsonb not null,
   request jsonb not null,
+  revision uuid not null default gen_random_uuid(),
   status text not null default 'open' check (status in ('open','approved','rejected','merged')),
   reviewed_by uuid references public.admins,
   reviewed_at timestamptz,
@@ -232,8 +235,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if p_active then
     insert into public.admins(user_id, phone, name, login_email)
-      values (p_user,p_phone,p_name,p_email)
-      on conflict(user_id) do update set active = true, name = excluded.name;
+      values (p_user,p_phone,p_name,p_email);
   else
     update public.admins set active = false, credential_version=gen_random_uuid() where phone = p_phone;
     update public.admin_sessions set revoked_at = statement_timestamp()

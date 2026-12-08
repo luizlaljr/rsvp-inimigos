@@ -28,7 +28,8 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
     let access, sessionId, db;
     const snapshot = () => rpc(db,"dashboard",{ p_event: event });
     const change = (action, p) => rpc(db,"change_dashboard",{ p_event: event,p_action: action,p });
-    const edit = (id, browser, older, younger) => rpc(service,"edit_rsvp",{ p_event: event,p_id: id,p_hash: browser,p_older: older,p_younger: younger });
+    const edit = (id, browser, older, younger, request = randomUUID()) => rpc(service,"edit_rsvp",
+      { p_event: event,p_id: id,p_hash: browser,p_request: request,p_older: older,p_younger: younger });
     const zero = { s:0,c:0,ds:0,dc:0,ms:0,mc:0,total:0,confirmations:0,older:0,younger:0,member_party:0,guest_party:0 };
     let member, guest, typo;
 
@@ -113,6 +114,9 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       await change("event",{...past,rsvp_deadline:null,rsvp_enabled:false});
       assert.equal((await snapshot()).event.open,false);
       await change("event",{...past,rsvp_deadline:null});
+      await pool.query("update public.events set event_date='2000-01-01' where id=$1",[event]);
+      assert.equal((await rpc(service,"rsvp_state",{p_event:event,p_hash:firstBrowser})).event.open,true);
+      await pool.query("update public.events set event_date='2026-12-19' where id=$1",[event]);
       const base = (await snapshot()).counts;
       assert.deepEqual(base,{s:1,c:3,ds:3,dc:1,ms:2,mc:1,total:11,confirmations:4,older:8,younger:3,member_party:6,guest_party:5});
       await change("cancel",{id:guest.id});
@@ -123,13 +127,13 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       const transferred = (await snapshot()).counts;
       assert.equal(transferred.member_party,0); assert.equal(transferred.guest_party,base.total);
       const review = (await snapshot()).reviews.find((row)=>row.rsvp_id===typo.id);
-      await change("review",{id:review.id,resolution:"approve",first_name:"Fleipe",nickname:"Falcão",participant_type:"guest",member_id:null,
+      await change("review",{id:review.id,revision:review.revision,resolution:"approve",first_name:"Fleipe",nickname:"Falcão",participant_type:"guest",member_id:null,
         dependents_8_plus:0,dependents_under_8:0});
       assert.equal((await snapshot()).counts.total,base.total+1);
       const collision = (await snapshot()).reviews.find((row)=>!row.rsvp_id && row.request.first_name==="Álvaro");
-      await assert.rejects(change("review",{id:collision.id,resolution:"approve",first_name:"Álvaro",nickname:"Norte",
+      await assert.rejects(change("review",{id:collision.id,revision:collision.revision,resolution:"approve",first_name:"Álvaro",nickname:"Norte",
         participant_type:"guest",member_id:null,dependents_8_plus:0,dependents_under_8:0}),/active_conflict/);
-      await change("review",{id:collision.id,resolution:"reject"});
+      await change("review",{id:collision.id,revision:collision.revision,resolution:"reject"});
       assert.equal((await snapshot()).counts.total,base.total+1);
       const official = (await snapshot()).members.find((row)=>row.first_name==="Álvaro");
       await change("edit",{id:member.id,first_name:"Álvaro",nickname:"Norte",participant_type:"member",member_id:official.id,
@@ -139,6 +143,30 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       assert.equal((await snapshot()).counts.total,base.total+1);
       const audit = await pool.query("select count(*)::int n from public.audit_logs where action='edit_quantities'");
       assert.equal(audit.rows[0].n,1);
+      const lostReply = randomUUID();
+      await edit(member.id,firstBrowser,5,2,lostReply);
+      await edit(member.id,firstBrowser,3,2);
+      await edit(member.id,firstBrowser,5,2,lostReply);
+      assert.equal((await snapshot()).records.find((row)=>row.id===member.id).dependents_8_plus,3);
+      const newCandidate = await create("Bernardo","Vento",hash());
+      const corrected = await create("Carlso","Brasa",hash());
+      const correction = (await snapshot()).reviews.find((row)=>row.rsvp_id===corrected.id);
+      assert.ok(correction.candidates.some((row)=>row.id===guest.id));
+      const decision = {id:correction.id,revision:correction.revision,resolution:"approve",first_name:"Bernadro",nickname:"Vento",
+        participant_type:"guest",member_id:null,dependents_8_plus:0,dependents_under_8:0};
+      assert.equal(await change("review",decision),"review_required");
+      const openAgain = (await snapshot()).reviews.find((row)=>row.id===correction.id);
+      assert.ok(openAgain.candidates.some((row)=>row.id===newCandidate.id));
+      assert.equal(await change("review",decision),"review_required");
+      assert.equal(await change("review",{...decision,revision:openAgain.revision}),"updated");
+      assert.equal((await snapshot()).records.find((row)=>row.id===corrected.id).status,"confirmed");
+      const rejected = await create("Brenardo","Vento",hash());
+      const toReject = (await snapshot()).reviews.find((row)=>row.rsvp_id===rejected.id);
+      const total = (await snapshot()).counts.total;
+      await change("review",{id:toReject.id,revision:toReject.revision,resolution:"reject"});
+      const afterRejection = await snapshot();
+      assert.equal(afterRejection.records.find((row)=>row.id===rejected.id).status,"rejected");
+      assert.equal(afterRejection.counts.total,total);
     });
 
     await t.test("13, 16–18 · Realtime com conexão aberta, expiração e rate limit", async () => {
@@ -190,6 +218,18 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       assert.equal(await rpc(service,"hit_limit",payload),true);
       assert.equal(await rpc(service,"hit_limit",payload),true);
       assert.equal(await rpc(service,"hit_limit",payload),false);
+      const begin = {p_user:fixture.userId,p_phone:fixture.phone};
+      const rotation = await rpc(service,"begin_admin_rotation",begin);
+      await assert.rejects(rpc(service,"begin_admin_rotation",begin),/rotation_in_progress/);
+      await rpc(service,"manage_admin",{...begin,p_name:"Teste",p_email:null,p_active:false});
+      assert.equal(await rpc(service,"finish_admin_rotation",{
+        p_user:fixture.userId,p_rotation:rotation,p_activate:true,p_name:"Teste",
+      }),false);
+      assert.equal(await rpc(service,"find_admin",{p_phone:fixture.phone}),null);
+      const nextRotation = await rpc(service,"begin_admin_rotation",begin);
+      assert.equal(await rpc(service,"finish_admin_rotation",{
+        p_user:fixture.userId,p_rotation:nextRotation,p_activate:true,p_name:"Teste",
+      }),true);
     });
   } finally {
     if (live) { await live.removeAllChannels(); live.realtime.disconnect(); }

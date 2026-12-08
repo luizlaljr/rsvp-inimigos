@@ -21,7 +21,7 @@ export type RecordRow = PublicRecord & {
 };
 export type Member = Identity & { id: string; active: boolean };
 export type Review = {
-  id: string; rsvp_id: string | null; request: Identity & Quantities;
+  id: string; revision: string; rsvp_id: string | null; request: Identity & Quantities;
   candidates: (Identity & { id: string; kind: "member" | "rsvp"; score: number; reason: string })[];
 };
 export type Counts = Record<"s" | "c" | "ds" | "dc" | "ms" | "mc" | "total" | "confirmations" | "older" | "younger" | "member_party" | "guest_party", number>;
@@ -39,7 +39,7 @@ export const registration = identity.extend(quantities.shape).extend({ request_i
 export const publicAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("bootstrap"), device_id: uuid.nullable() }),
   z.strictObject({ action: z.literal("register"), data: registration }),
-  z.strictObject({ action: z.literal("edit"), data: quantities.extend({ id: uuid }).strict() }),
+  z.strictObject({ action: z.literal("edit"), data: quantities.extend({ id: uuid, request_id: uuid }).strict() }),
 ]);
 export const loginInput = z.strictObject({ phone: z.string().regex(/^\+55[0-9]{10,11}$/), code: z.string().min(16).max(128) });
 export const adminAction = z.discriminatedUnion("action", [
@@ -54,9 +54,9 @@ export const adminAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("cancel"), data: z.strictObject({ id: uuid }) }),
   z.strictObject({ action: z.literal("restore"), data: z.strictObject({ id: uuid }) }),
   z.strictObject({ action: z.literal("review"), data: z.discriminatedUnion("resolution", [
-    identity.extend(quantities.shape).extend(classification.shape).extend({ id: uuid, resolution: z.literal("approve") }).strict(),
-    quantities.extend({ id: uuid, target_id: uuid, resolution: z.literal("merge") }).strict(),
-    z.strictObject({ id: uuid, resolution: z.literal("reject") }),
+    identity.extend(quantities.shape).extend(classification.shape).extend({ id: uuid, revision: uuid, resolution: z.literal("approve") }).strict(),
+    quantities.extend({ id: uuid, revision: uuid, target_id: uuid, resolution: z.literal("merge") }).strict(),
+    z.strictObject({ id: uuid, revision: uuid, resolution: z.literal("reject") }),
   ]) }),
   z.strictObject({ action: z.literal("logout") }),
 ]);

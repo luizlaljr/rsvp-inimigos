@@ -187,12 +187,15 @@ begin
 end
 $$;
 
-create function public.edit_rsvp(p_event uuid,p_hash text,p_id uuid,p_older int,p_younger int) returns jsonb
+create function public.edit_rsvp(p_event uuid,p_hash text,p_id uuid,p_request uuid,p_older int,p_younger int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   e public.events := private.event_lock(p_event);
   previous public.rsvps;
   saved public.rsvps;
+  request_payload jsonb := jsonb_build_object('edit',p_id,'dependents_8_plus',p_older,'dependents_under_8',p_younger);
+  request_log public.rsvp_requests;
+  result jsonb := jsonb_build_object('kind','confirmed','id',p_id);
 begin
   if not private.event_open(e) then return jsonb_build_object('kind','closed'); end if;
   perform private.check_quantities(e,p_older,p_younger);
@@ -200,17 +203,24 @@ begin
     where r.event_id=p_event and r.id=p_id and r.status='confirmed' and c.token_hash=p_hash
       and c.revoked_at is null and c.expires_at > statement_timestamp();
   if not found then raise exception 'edit_denied' using errcode = '42501'; end if;
+  select * into request_log from public.rsvp_requests where event_id=p_event and token_hash=p_hash and request_id=p_request;
+  if found then
+    if request_log.payload <> request_payload then raise exception 'idempotency_conflict' using errcode = '22023'; end if;
+    return request_log.result;
+  end if;
   if (previous.dependents_8_plus,previous.dependents_under_8) is distinct from (p_older,p_younger) then
     update public.rsvps set dependents_8_plus=p_older,dependents_under_8=p_younger,updated_at=statement_timestamp()
       where id=p_id returning * into saved;
     perform private.audit(p_event,null,'edit_quantities','rsvp',p_id,to_jsonb(previous),to_jsonb(saved));
     perform private.tick(p_event);
   end if;
-  return jsonb_build_object('kind','confirmed','id',p_id);
+  insert into public.rsvp_requests(event_id,token_hash,request_id,payload,result)
+    values(p_event,p_hash,p_request,request_payload,result);
+  return result;
 end
 $$;
 
 revoke all on function public.rsvp_state(uuid,text), public.register_rsvp(uuid,text,uuid,uuid,text,text,int,int),
-  public.edit_rsvp(uuid,text,uuid,int,int) from public,anon,authenticated;
+  public.edit_rsvp(uuid,text,uuid,uuid,int,int) from public,anon,authenticated;
 grant execute on function public.rsvp_state(uuid,text), public.register_rsvp(uuid,text,uuid,uuid,text,text,int,int),
-  public.edit_rsvp(uuid,text,uuid,int,int) to service_role;
+  public.edit_rsvp(uuid,text,uuid,uuid,int,int) to service_role;

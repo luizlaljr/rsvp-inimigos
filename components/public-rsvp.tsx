@@ -73,7 +73,7 @@ export function PublicRsvp() {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (writing.current || !event.open) return;
-    const key = JSON.stringify({ ...identity, ...quantities });
+    const key = JSON.stringify({ id: editing ? record?.id : null, ...identity, ...quantities });
     if (submission.current?.key !== key) submission.current = { key, id: crypto.randomUUID() };
     const fields = registration.safeParse({ ...identity, ...quantities, request_id: submission.current.id });
     if (!editing && !fields.success) { setFailure("Informe um primeiro nome e um apelido válidos."); formRef.current?.focus(); return; }
@@ -83,7 +83,7 @@ export function PublicRsvp() {
     setNotice("");
     try {
       const reply = await api<Reply>("/api/rsvp", editing && record
-        ? { action: "edit", data: { id: record.id, ...quantities } }
+        ? { action: "edit", data: { id: record.id, request_id: submission.current.id, ...quantities } }
         : { action: "register", data: fields.data });
       setState(reply);
       if (reply.result?.kind === "closed") { setEditing(false); return; }
@@ -134,9 +134,11 @@ export function PublicRsvp() {
                 <div><dt>Total de pessoas</dt><dd>{countPeople(record)}</dd></div>
               </dl>
               {event.open && <button className="btn outline" onClick={() => {
+                submission.current = null;
                 setIdentity({ first_name: record.first_name, nickname: record.nickname });
                 setQuantities({ dependents_8_plus: record.dependents_8_plus, dependents_under_8: record.dependents_under_8 });
                 setNotice(""); setEditing(true);
+                requestAnimationFrame(() => formRef.current?.focus());
               }}><Pencil size={17} /> Editar minha confirmação</button>}
             </>}
             {["rejected", "cancelled"].includes(record.status) && <p className="muted">Fale com a organização para verificar a confirmação.</p>}
@@ -160,7 +162,9 @@ export function PublicRsvp() {
             </div>
             <button type="submit" className="btn primary w-full" disabled={busy}><Check size={19} />
               {busy ? "Enviando…" : editing ? "Salvar alterações" : "Confirmar presença"}</button>
-            {editing && <button type="button" className="btn outline w-full" disabled={busy} onClick={() => choose(selected)}>Cancelar edição</button>}
+            {editing && <button type="button" className="btn outline w-full" disabled={busy} onClick={() => {
+              choose(selected); requestAnimationFrame(() => resultRef.current?.focus());
+            }}>Cancelar edição</button>}
           </form>}
         </section>
         <section className="panel public-panel directions" aria-labelledby="direction-title">

@@ -152,17 +152,19 @@ function ReviewForm({ snapshot, initial, change, busy }: { snapshot: Dashboard; 
 function Resolve({ review, snapshot, change, busy, back }: { review: Review; snapshot: Dashboard; busy: boolean; back: () => void; change: Change }) {
   const [resolution, setResolution] = useState("approve");
   const eligible = review.candidates.filter((candidate) => candidate.kind === "rsvp"
-    && snapshot.records.some((row) => row.id === candidate.id && row.status === "confirmed"));
+    && snapshot.records.some((row) => row.id === candidate.id && row.status === "confirmed"
+      && row.first_name === candidate.first_name && row.nickname === candidate.nickname));
   return <form className="stack" onSubmit={(e) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const selection = { id: review.id, revision: review.revision };
     if (resolution === "approve") void change({ action: "review", data: {
-      id: review.id, resolution, ...names(form), ...quantities(form), ...classification(form),
+      ...selection, resolution, ...names(form), ...quantities(form), ...classification(form),
     } });
     else if (resolution === "merge") void change({ action: "review", data: {
-      id: review.id, resolution, target_id: text(form,"target"), ...quantities(form),
+      ...selection, resolution, target_id: text(form,"target"), ...quantities(form),
     } });
-    else void change({ action: "review", data: { id: review.id, resolution: "reject" } });
+    else void change({ action: "review", data: { ...selection, resolution: "reject" } });
   }}>
     <h3>{person(review.request)}</h3>
     <ul className="management-list">{review.candidates.map((candidate) => <li key={candidate.kind + candidate.id}>

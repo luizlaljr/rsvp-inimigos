@@ -8,13 +8,14 @@ const record = { ...draft, id, status: "confirmed", member_id: null, participant
 describe("regras de interface e entrada", () => {
   it("conta o titular sem acompanhantes e rejeita saldo inválido", () => {
     expect(countPeople(draft)).toBe(1);
+    expect(countPeople({ dependents_8_plus: 2, dependents_under_8: 3 })).toBe(6);
     for (const value of [-1, 1.1, 101, "1", null]) {
       expect(registration.safeParse({ ...draft, dependents_8_plus: value }).success).toBe(false);
     }
   });
   it("rejeita campos privilegiados na edição pública", () => {
     for (const extra of [{ first_name: "Pedro" }, { nickname: "Novo" }, { status: "confirmed" }, { participant_type: "member" }]) {
-      expect(publicAction.safeParse({ action: "edit", data: { id, dependents_8_plus: 0, dependents_under_8: 0, ...extra } }).success).toBe(false);
+      expect(publicAction.safeParse({ action: "edit", data: { id, request_id: id, dependents_8_plus: 0, dependents_under_8: 0, ...extra } }).success).toBe(false);
     }
   });
   it("renderiza a data oficial em pt-BR e admite horário/prazo vazios", () => {

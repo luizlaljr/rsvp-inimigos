@@ -6,7 +6,10 @@ const [mode, provider] = process.argv.slice(2);
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const options = {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(20_000) }) },
+};
 
 async function run() {
   if (!process.stdin.isTTY || !process.stdout.isTTY || !url || !key || !publishable || !["provisionar","rotacionar","revogar"].includes(mode)) {
@@ -16,6 +19,7 @@ async function run() {
   const db = createClient(url, key, options);
   const auth = createClient(url, publishable, options).auth;
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  let rotation;
   try {
     const phone = (await terminal.question("Telefone verificado (+55, apenas dígitos após o +): ")).trim();
     if (!/^\+55\d{10,11}$/.test(phone)) throw new Error("Telefone fora do formato E.164.");
@@ -29,13 +33,16 @@ async function run() {
     let user = lookup.data;
     if (!user && mode !== "provisionar") throw new Error("Administrador não encontrado.");
     if (user && mode === "provisionar") throw new Error("Telefone já provisionado. Use rotacionar.");
-    if (mode !== "provisionar") {
+    if (mode === "revogar") {
       const disabled = await db.rpc("manage_admin", { p_user: user.user_id, p_phone: phone, p_name: name, p_email: user.login_email, p_active: false });
       if (disabled.error) throw new Error("Não foi possível revogar o acesso.");
-      if (mode === "revogar") {
-        console.log("Acesso revogado.");
-        return;
-      }
+      console.log("Acesso revogado.");
+      return;
+    }
+    if (mode === "rotacionar") {
+      const started = await db.rpc("begin_admin_rotation", { p_user: user.user_id, p_phone: phone });
+      if (started.error) throw new Error("Não foi possível iniciar a rotação. Verifique se outra operação está em andamento.");
+      rotation = { p_user: user.user_id, p_rotation: started.data };
       if ((await db.auth.admin.updateUserById(user.user_id, { password: code })).error) {
         throw new Error("Acesso revogado. Repita a rotação para definir um código novo.");
       }
@@ -53,14 +60,21 @@ async function run() {
       throw new Error("Login de teste falhou. Verifique as opções do Auth. O fluxo interno pode ser usado conforme o PRD.");
     }
     await db.auth.admin.signOut(check.data.session.access_token, "local");
-    const allowed = await db.rpc("manage_admin", { p_user: user.user_id, p_phone: phone, p_name: name, p_email: user.login_email, p_active: true });
-    if (allowed.error) {
-      if (mode === "provisionar") await db.auth.admin.deleteUser(user.user_id);
-      throw new Error("Não foi possível autorizar a conta.");
+    if (rotation) {
+      const finished = await db.rpc("finish_admin_rotation", { ...rotation, p_activate: true, p_name: name });
+      if (finished.error || !finished.data) throw new Error("A rotação perdeu a autorização. O código não será exibido.");
+      rotation = undefined;
+    } else {
+      const allowed = await db.rpc("manage_admin", { p_user: user.user_id, p_phone: phone, p_name: name, p_email: user.login_email, p_active: true });
+      if (allowed.error) {
+        await db.auth.admin.deleteUser(user.user_id);
+        throw new Error("Não foi possível autorizar a conta.");
+      }
     }
     console.log("Código individual para entrega privada:");
     console.log(code);
   } finally {
+    if (rotation) await db.rpc("finish_admin_rotation", { ...rotation, p_activate: false, p_name: "" });
     terminal.close();
   }
 }

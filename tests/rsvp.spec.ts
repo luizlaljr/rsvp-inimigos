@@ -73,6 +73,7 @@ test("02, 05–09 · confirmação, edição, reenvio e navegador compartilhado"
   await expect(summary.locator("dd").last()).toHaveText("1");
   await page.getByRole("button", { name: "Editar minha confirmação" }).click();
   await expect(page.getByLabel("Primeiro nome")).toHaveAttribute("readonly", "");
+  await expect(page.getByLabel("Primeiro nome")).toBeFocused();
   await page.getByRole("button", { name: "Aumentar Acompanhantes de 8 anos ou mais" }).click();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(summary.locator("dd").last()).toHaveText("2");
@@ -184,6 +185,18 @@ test("08, 12–13, 15–16, 18, 20–21 · sessão, Realtime, modais e cópia de
   await page.goto("/admin");
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByRole("heading", { name: "Área administrativa" })).toBeVisible();
+  await login(page, secondary);
+  await fixtures.pool.query(
+    "update public.admin_sessions set authenticated_at=now()-interval '361 hours',expires_at=now()-interval '1 hour' where user_id=$1",
+    [secondary.userId],
+  );
+  expect((await page.request.get("/api/admin")).status()).toBe(401);
+
+  const origin = new URL(page.url()).origin;
+  const attempts = await Promise.all(Array.from({ length: 9 }, () => page.request.post("/api/admin/login", {
+      data: { phone: "+5500980400031", code: "valor-ficticio-invalido" }, headers: { Origin: origin },
+  })));
+  expect(attempts.map((response) => response.status()).sort()).toEqual([...Array<number>(8).fill(401), 429]);
 });
 
 async function sendRsvpAfterFirst(page: Page) {

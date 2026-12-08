@@ -69,7 +69,7 @@ begin
 end
 $$;
 
-create function public.change_dashboard(p_event uuid,p_action text,p jsonb) returns void
+create function public.change_dashboard(p_event uuid,p_action text,p jsonb) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   actor uuid := private.require_admin(true);
@@ -80,7 +80,7 @@ declare
   review public.duplicate_reviews;
   review_status text;
   item jsonb;
-  candidates jsonb;
+  review_candidates jsonb;
   p_id uuid := (p->>'id')::uuid;
   p_first text := p->>'first_name';
   p_nick text := p->>'nickname';
@@ -118,15 +118,15 @@ begin
       p_member := (select id from public.members where id=r.member_id and active);
       p_type := case when p_member is null then 'guest' else 'member' end;
       perform private.validate_link(p_event,p_id,r.first_name,r.nickname,p_type,p_member);
-      select coalesce(jsonb_agg(c),'[]'::jsonb) into candidates
+      select coalesce(jsonb_agg(c),'[]'::jsonb) into review_candidates
         from jsonb_array_elements(private.candidates(p_event,r.first_name,r.nickname)) c
         where c->>'kind' <> 'member' or (c->>'id')::uuid is distinct from p_member;
       update public.rsvps set
-        status=case when jsonb_array_length(candidates)>0 then 'pending_review'::public.rsvp_status else 'confirmed'::public.rsvp_status end,
+        status=case when jsonb_array_length(review_candidates)>0 then 'pending_review'::public.rsvp_status else 'confirmed'::public.rsvp_status end,
         member_id=p_member,participant_type=p_type,updated_at=statement_timestamp() where id=p_id returning * into saved;
       if saved.status='pending_review' then
         insert into public.duplicate_reviews(event_id,rsvp_id,candidates,request)
-          values(p_event,p_id,candidates,private.public_row(saved));
+          values(p_event,p_id,review_candidates,private.public_row(saved));
       end if;
     else
       raise exception 'invalid_status' using errcode = '22023';
@@ -134,6 +134,7 @@ begin
     perform private.audit(p_event,actor,p_action,'rsvp',p_id,to_jsonb(r),to_jsonb(saved));
   when 'review' then
     select * into strict review from public.duplicate_reviews where event_id=p_event and id=p_id and status='open';
+    if review.revision is distinct from (p->>'revision')::uuid then return 'review_required'; end if;
     if review.rsvp_id is not null then
       select * into strict r from public.rsvps where id=review.rsvp_id and status='pending_review';
     end if;
@@ -141,6 +142,22 @@ begin
     when 'approve' then
       perform private.check_quantities(e,p_older,p_younger);
       perform private.validate_link(p_event,review.rsvp_id,p_first,p_nick,p_type,p_member);
+      select coalesce(jsonb_agg(c),'[]'::jsonb) into review_candidates
+        from jsonb_array_elements(private.candidates(p_event,p_first,p_nick)) c
+        where (c->>'id')::uuid is distinct from review.rsvp_id
+          and (c->>'kind' <> 'member' or (c->>'id')::uuid is distinct from p_member);
+      if exists (
+        select from jsonb_array_elements(review_candidates) current_candidate
+        where not exists (
+          select from jsonb_array_elements(review.candidates) known
+          where known->>'id'=current_candidate->>'id' and known->>'kind'=current_candidate->>'kind'
+            and known->>'first_name'=current_candidate->>'first_name' and known->>'nickname'=current_candidate->>'nickname'
+        )
+      ) then
+        update public.duplicate_reviews set candidates=review_candidates,revision=gen_random_uuid() where id=p_id;
+        perform private.tick(p_event);
+        return 'review_required';
+      end if;
       if review.rsvp_id is null then
         insert into public.rsvps(event_id,first_name,nickname,participant_type,member_id,dependents_8_plus,
           dependents_under_8,status,device_id,confirmed_at)
@@ -159,7 +176,8 @@ begin
       if p->>'resolution'='merge' then
         perform private.check_quantities(e,p_older,p_younger);
         select * into strict saved from public.rsvps where event_id=p_event and id=(p->>'target_id')::uuid and status='confirmed';
-        if not exists (select from jsonb_array_elements(review.candidates) c where c->>'kind'='rsvp' and c->>'id'=saved.id::text) then
+        if not exists (select from jsonb_array_elements(review.candidates) c where c->>'kind'='rsvp' and c->>'id'=saved.id::text
+          and c->>'first_name'=saved.first_name and c->>'nickname'=saved.nickname) then
           raise exception 'invalid_target' using errcode = '22023';
         end if;
         item := to_jsonb(saved);
@@ -179,6 +197,7 @@ begin
   else raise exception 'invalid_action' using errcode = '22023';
   end case;
   perform private.tick(p_event);
+  return 'updated';
 end
 $$;
 

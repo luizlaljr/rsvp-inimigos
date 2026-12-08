@@ -34,7 +34,7 @@ export const POST = endpoint(async (req) => {
   const write = input.action === "register"
     ? await db.rpc("register_rsvp", { ...shared, p_device: storedDevice.data, p_request: input.data.request_id,
       p_first: input.data.first_name, p_nick: input.data.nickname })
-    : await db.rpc("edit_rsvp", { ...shared, p_id: input.data.id });
+    : await db.rpc("edit_rsvp", { ...shared, p_id: input.data.id, p_request: input.data.request_id });
   if (write.error) dbError(write.error);
   const state = await db.rpc("rsvp_state", { p_event: eventId, p_hash: hash });
   if (state.error) dbError(state.error);

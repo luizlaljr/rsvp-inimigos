@@ -81,5 +81,5 @@ export const POST = endpoint(async (req) => {
   const write = await auth.db.rpc("change_dashboard", { p_event: eventId, p_action: input.action, p: input.data });
   if (write.error?.code === "42501") return expired(req);
   if (write.error) dbError(write.error);
-  return auth.reply({ ok: true });
+  return auth.reply({ ok: true, review_required: write.data === "review_required" });
 });

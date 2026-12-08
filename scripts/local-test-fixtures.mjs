@@ -29,7 +29,7 @@ export async function clearEvent(pool) {
   await pool.query(`
     truncate public.rsvp_edit_credentials, public.rsvp_requests, public.duplicate_reviews, public.audit_logs,
       public.rsvps, public.members, public.rate_limits;
-    update public.events set event_time=null, rsvp_deadline=null, rsvp_enabled=true, companion_limit=12,
+    update public.events set event_date='2026-12-19',event_time=null,rsvp_deadline=null,rsvp_enabled=true,companion_limit=12,
       name='Encontro Inimigos da Bebida';
   `);
 }

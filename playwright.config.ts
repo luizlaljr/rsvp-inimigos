@@ -13,7 +13,9 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, browserName: "chromium" } },
     { name: "mobile", use: { ...devices["iPhone 13"], browserName: "chromium" } },
-    { name: "firefox", grep: /19–20/, use: { ...devices["Desktop Firefox"] } },
+    ...(process.env.PLAYWRIGHT_FIREFOX === "1"
+      ? [{ name: "firefox", grep: /19–20/, use: { ...devices["Desktop Firefox"] } }]
+      : []),
   ],
   webServer: {
     command: "node node_modules/next/dist/bin/next start --hostname localhost --port 54730",

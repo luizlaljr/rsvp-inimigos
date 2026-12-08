@@ -16,4 +16,5 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 
 - [x] Matriz 01–22, smoke local, documentação de operação gratuita e verificação independente. Correções e evidências em [TESTES.md](TESTES.md).
 - [x] Publicação gratuita e smoke de produção. Código no GitHub, quatro migrations no Supabase e aplicação servida por Vercel Hobby. RSVP fechado, login por telefone e código, API protegida, Realtime e logout testados no endereço público. [Produção](https://rsvp-inimigos.vercel.app)
+- [x] Cadastro em lote por arquivo local. Lint, TypeScript e 8 testes Vitest aprovados. Smoke no Supabase local cadastrou duas contas fictícias e confirmou que repetir o arquivo preserva as contas existentes. O arquivo nominal fica fora do Git e dos deploys.
 - [ ] Abertura pela organização. Provisionar os 11 administradores com nome e telefone, importar a lista oficial e definir a retenção. Depois, habilitar **Aceitar confirmações** no painel. Horário e prazo podem ficar em branco.

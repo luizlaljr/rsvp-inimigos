@@ -3,6 +3,7 @@ node_modules/
 out/
 .env*
 !.env.example
+/admins.local.txt
 *.tsbuildinfo
 playwright-report/
 test-results/

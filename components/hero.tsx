@@ -64,7 +64,7 @@ export function Hero({ event }: { event: EventInfo }) {
     <div className="hero-copy">
       <div className="hero-date"><CalendarDays size={17} /> <time dateTime={event.event_date}>{formatEventDate(event.event_date)}</time>
         {event.event_time && <><Clock3 size={17} /> <time>{event.event_time.slice(0, 5)}</time></>}</div>
-      <h1>Nosso encontro<br className="hidden sm:block" /> está chegando!</h1>
+      <h1>Festa de Fim de Ano do Inimigos da Bebida</h1>
       <p>Confirme sua presença e venha curtir esse dia com a gente.</p>
       <a href="#confirmacao" className="btn primary">Confirmar presença <ArrowDown size={17} /></a>
     </div>

@@ -38,7 +38,7 @@ async function login(page: Page, fixture = admin) {
 test("19–20 · layout, fotos do sítio, mapas, acessibilidade e duas telas", async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Nosso encontro está chegando!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Festa de Fim de Ano do Inimigos da Bebida" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Gramado do sítio com palmeiras e a casa ao fundo" })).toBeVisible();
   await page.getByRole("button", { name: "Próxima foto" }).focus();
   await page.keyboard.press("Enter");

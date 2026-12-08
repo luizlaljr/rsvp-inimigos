@@ -20,4 +20,5 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 - [x] Provisionamento em produção. Consulta de 08/12/2026 confirmou 11 administradores ativos.
 - [x] Revisar a classificação conforme decisão da organização. Novos RSVPs entram como convidados, o painel pode marcar Sócio sem lista prévia e a revisão de duplicidades continua entre confirmações. Lint, TypeScript, 8 testes unitários, integração de banco e 6 cenários Playwright desktop/mobile aprovados.
 - [x] Abrir as confirmações em produção. A abertura foi auditada e verificada na API e no formulário em tela mobile. A classificação de sócio é feita exclusivamente na confirmação pelo painel, sem lista prévia.
+- [x] Atualizar o título principal do hero para “Festa de Fim de Ano do Inimigos da Bebida”. Validado em desktop e mobile com Playwright.
 - [ ] Definir a política de retenção com a organização.

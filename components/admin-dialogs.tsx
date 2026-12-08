@@ -30,15 +30,16 @@ function QuantitiesInput({ row, limit }: { row: Pick<PublicRecord, "dependents_8
 }
 
 function Classification({ members, initial }: { members: Member[]; initial?: string }) {
-  return <label>Classificação e vínculo<select name="classification" defaultValue={initial ?? ""} required>
-    <option value="" disabled>Selecione uma classificação</option><option value="guest">Convidado</option>
+  return <label>Classificação<select name="classification" defaultValue={initial ?? "guest"} required>
+    <option value="guest">Convidado</option><option value="member">Sócio</option>
     {members.filter((m) => m.active || m.id === initial).sort(compareNames).map((member) =>
       <option key={member.id} value={member.id} disabled={!member.active}>Sócio — {person(member)}{member.active ? "" : " (inativo)"}</option>)}
   </select></label>;
 }
 function classification(form: FormData) {
   const value = text(form, "classification");
-  return { participant_type: (value === "guest" ? "guest" : "member") as Participant, member_id: value === "guest" ? null : value };
+  return { participant_type: (value === "guest" ? "guest" : "member") as Participant,
+    member_id: value === "guest" || value === "member" ? null : value };
 }
 
 function EventForm({ snapshot, change, busy }: { snapshot: Dashboard; change: Change; busy: boolean }) {

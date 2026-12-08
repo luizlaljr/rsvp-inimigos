@@ -4,7 +4,7 @@ Os IDs apontam para o [PRD, §11](01_PRD_RSVP.md#11-critérios-de-aceite). **PAS
 
 | ID | Evidência | Estado |
 | --- | --- | --- |
-| 01 | Cadastro e snapshot distinguem sócio, convidado e transposição pendente. | PASS local |
+| 01 | O banco classifica como convidado todo novo RSVP, mesmo quando há sócio com nome e apelido idênticos. O painel permite marcar Sócio, criando ou reutilizando o vínculo. Transposições entre confirmações entram em revisão. | PASS local |
 | 02 | Vitest verifica total unitário e rejeição de negativos, decimais e tipos inválidos. RPC rejeita 13 com limite 12. | PASS local |
 | 03 | RPC recupera ID próprio após mudança de caixa, acento e espaços. | PASS local |
 | 04 | Integração confirma alerta por transposição, aprovação de pessoa distinta e nova revisão quando a correção revela mais candidatos. | PASS local |
@@ -37,4 +37,4 @@ Os IDs apontam para o [PRD, §11](01_PRD_RSVP.md#11-critérios-de-aceite). **PAS
 - As migrations foram aplicadas ao Supabase do evento em 08/12/2026. O Auth responde com cadastro público desabilitado, telefone habilitado e JWT de 300 segundos. As leituras públicas de sócios, RSVPs, usuários administrativos, auditoria e sinais Realtime foram recusadas pelo PostgREST hospedado.
 - Em 08/12/2026, o smoke HTTPS confirmou as duas telas, foto, logo, cookie de edição seguro, CSRF, API administrativa protegida e recusa da confirmação com RSVP fechado no deploy GitHub `6fede03`. [Produção](https://rsvp-inimigos.vercel.app)
 - O teste autenticado confirmou código inválido, login por telefone, cookie HTTPS persistente, snapshot do painel, assinatura Realtime e bloqueio de API e RLS depois do logout. A conta fictícia, a allowlist e a sessão do teste foram removidas.
-- A organização cadastra a lista oficial e os 11 administradores antes de abrir o RSVP real.
+- A consulta de produção confirmou 11 administradores ativos. A lista de sócios passou a ser opcional após a revisão da regra de classificação.

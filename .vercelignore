@@ -1,5 +1,6 @@
 .env*
 /admins.local.txt
+/scripts/admins.txt
 .npm-cache/
 playwright-report/
 test-results/

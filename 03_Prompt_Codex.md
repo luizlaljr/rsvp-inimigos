@@ -8,7 +8,7 @@ Implemente integralmente o sistema RSVP Inimigos da Bebida de acordo com `01_PRD
 - Custo de infraestrutura R$ 0: Vercel Hobby, Supabase Free, subdomínio vercel.app. Sem Twilio, SMS, WhatsApp API, serviços pagos ou upgrade. Não contratar nada.
 - 11 administradores: telefone + credencial forte individual entregue manualmente pelo organizador no WhatsApp (não OTP). Supabase Auth, allowlist, sessão absoluta de 15 dias, renovação de JWT sem estender prazo. Implementar e testar provisioning gratuito e fallback descrito no PRD. Nunca deixar admin público.
 - Identificação: primeiro nome + apelido, normalização e fuzzy matching com revisão; integridade transacional. Mesmo dispositivo e mesmo nome não duplica; pessoas distintas podem usar mesmo dispositivo. Device UUID e persistência local são sinais, não credenciais. Edição pública apenas das quantidades com token seguro. Nenhum cadastro duplicado por retry/concorrrência.
-- Seis categorias exclusivas para registros/quantitativos; classificação pelo servidor e lista de sócios. Não contar pendências. Dashboard original: total, 3 cards, seis barras, quatro indicadores e relação nominal. Realtime consistente.
+- Seis categorias exclusivas para registros e quantitativos. Novas confirmações entram como convidados, com classificação manual de sócio pelo painel. Pendências ficam fora dos totais. Preserve o painel e a consistência via Realtime.
 - Somente ícone de cópia da relação nominal confirmada, sem exportações.
 
 ## Procedimento

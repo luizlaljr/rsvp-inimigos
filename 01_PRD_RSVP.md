@@ -28,20 +28,20 @@ Estados na mesma página: inicial, validação, envio, sucesso, confirmação ex
 
 ## 4. Classificação e regras de negócio
 Seis categorias mutuamente exclusivas nos quantitativos:
-1. Sócios: titulares vinculados à lista oficial de sócios ativos.
-2. Convidados: titulares sem correspondência na lista de sócios.
+1. Sócios: titulares classificados como sócios pela administração.
+2. Convidados: titulares com a classificação padrão ou definida como convidados pela administração.
 3. Dependentes de sócios: acompanhantes >= 8 anos de titulares sócios.
 4. Dependentes de convidados: acompanhantes >= 8 anos de titulares convidados.
 5. Menores de 8 anos de sócios: acompanhantes < 8 anos de sócios.
 6. Menores de 8 anos de convidados: acompanhantes < 8 anos de convidados.
 
-Classificação automática exclusivamente no servidor. Correspondência exata inequívoca na lista oficial => sócio; nenhuma correspondência exata ou suspeita => convidado; correspondência ambígua/aproximada => revisão, não contar enquanto pendente. Administrador resolve. Reclassificar titular transfere seus acompanhantes para categorias correspondentes atomicamente. Considerar titular como >= 8 anos. Sem contadores redundantes.
+Novos RSVPs entram como convidados. Somente a administração pode escolher Sócio ou Convidado. Ao escolher Sócio, o sistema vincula a pessoa ao cadastro ativo correspondente ou insere o vínculo se necessário. A lista oficial pode ser gerenciada ou importada, mas é opcional para receber confirmações. Suspeitas de duplicidade entre RSVPs entram em revisão e ficam fora dos totais enquanto pendentes. Reclassificar titular transfere seus acompanhantes para as categorias correspondentes atomicamente. Considerar titular como >= 8 anos. Sem contadores redundantes.
 
 **Limites:** quantidades anônimas não permitem detectar a mesma pessoa informada como acompanhante por titulares diferentes ou como titular e acompanhante. Instruir usuários a não repetir acompanhantes; admin corrige. Primeiro nome + apelido não prova identidade real. Erros de grafia arbitrários não podem ser detectados com certeza; usar revisão e testes, não prometer garantia absoluta.
 
 ## 5. Identidade, duplicidade e edição
 - Chave lógica por evento: primeiro nome + apelido normalizados, com separação inequívoca. Preservar grafia original; normalização Unicode, lowercase, unaccent, espaços, pontuação consistente. Não usar concatenação ambígua.
-- Verificar lista de sócios e RSVPs existentes (confirmados/pendentes) por correspondência exata e aproximada. PostgreSQL pg_trgm, fuzzystrmatch/Levenshtein, regras por campo e tamanho, inversão de letras e variantes. Calibrar com nomes reais/testes; nunca fundir automaticamente pessoas distintas. Suspeita bloqueia nova confirmação válida e entra em revisão; não revelar nome de terceiro na resposta pública.
+- Verificar RSVPs existentes (confirmados/pendentes) por correspondência exata e aproximada. PostgreSQL pg_trgm, fuzzystrmatch/Levenshtein, regras por campo e tamanho, inversão de letras e variantes. Calibrar com nomes reais/testes; nunca fundir automaticamente pessoas distintas. Suspeita bloqueia nova confirmação válida e entra em revisão; não revelar nome de terceiro na resposta pública.
 - Restrições únicas por evento + identidade normalizada e por evento + member_id nos registros ativos; status cancelado/rejeitado não pode contornar revalidação. Lock transacional por evento envolvendo verificações aproximadas e gravação; idempotência em reenvios e concorrência. Tratar unique violation sem duplicar.
 - UUID aleatório de navegador; cookie first-party, localStorage e IndexedDB como fallback se útil. Recuperar identificador quando uma camada for apagada. Divergências: não sobrescrever credenciais válidas, validar no servidor. Não usar IP como identidade (apenas rate limiting se necessário); sem fingerprinting invasivo. Device ID é sinal complementar, não autorização. Mesmo dispositivo + mesmo nome => recuperar se autorizado, nunca inserir duplicata. Mesmo dispositivo + nome distinto => permitir. Não criar constraint única apenas no device ID. Outro dispositivo + mesmo nome => bloquear nova confirmação; edição exige credencial válida ou suporte.
 - Credencial de edição aleatória de alta entropia (>= 128 bits), específica para cada RSVP ou sessão de navegador com vínculo explícito aos RSVPs autorizados. Armazenar hash no servidor e preferir cookie Secure, HttpOnly, SameSite, com expiração adequada ao RSVP; não expor segredo a localStorage/IndexedDB, logs ou URL. Proteger contra CSRF; validar token e associação em cada leitura/edição; device ID ou nome sozinho não autoriza. Se navegador perde todos os dados ou cookie seguro, não recuperar acesso apenas por UUID; suporte administrativo. Não prometer identificar hardware físico de forma persistente. Dispositivos compartilhados podem acessar confirmações autorizadas naquele navegador; explicitar.
@@ -122,7 +122,7 @@ RLS deny-by-default, público sem SELECT em membros/RSVPs/admin/auditoria, sem a
 ## 11. Critérios de aceite
 | ID | Cenário e resultado |
 |---|---|
-| 01 | Sócio exato => member; não cadastrado e sem suspeita => guest; ambíguo => pendente |
+| 01 | Nova confirmação sem suspeita entre RSVPs => convidado, inclusive quando consta no cadastro de sócios. Administrador pode marcar Sócio ou Convidado sem lista prévia. Suspeita entre RSVPs => pendente. |
 | 02 | Zero acompanhantes => total 1; números negativos/fracionários/fora do limite rejeitados |
 | 03 | Maiúsculas, acentos e espaços não criam duplicatas |
 | 04 | Erros de grafia relevantes, inclusive transposição, sinalizados; nomes distintos podem ser aprovados |

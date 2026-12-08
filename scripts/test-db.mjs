@@ -75,19 +75,28 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       assert.ok((await db.from("audit_logs").select("*")).error);
     });
 
-    await t.test("01–07 · classificação, transposição, idempotência e concorrência", async () => {
+    await t.test("01–07 · convidado por padrão, classificação manual, transposição e concorrência", async () => {
       await change("import",{ rows:[{first_name:"Álvaro",nickname:"Norte"},{first_name:"Felipe",nickname:"Falcão"}] });
       await assert.rejects(change("import",{ rows:[{first_name:"Maria",nickname:"Nuvem"},{first_name:"ALVARO",nickname:"norte"}] }),/23505/);
       assert.equal((await snapshot()).members.length,2);
       member = await create(" Álvaro ", "NORTE",firstBrowser,2,1);
       assert.equal(member.kind,"confirmed");
+      const initial = (await snapshot()).records.find((row)=>row.id===member.id);
+      assert.equal(initial.participant_type,"guest");
+      assert.equal(initial.member_id,null);
+      const official = (await snapshot()).members.find((row)=>row.first_name==="Álvaro");
+      await change("edit",{id:member.id,first_name:"Álvaro",nickname:"Norte",participant_type:"member",member_id:null,
+        dependents_8_plus:2,dependents_under_8:1});
+      const promoted = (await snapshot()).records.find((row)=>row.id===member.id);
+      assert.equal(promoted.participant_type,"member");
+      assert.equal(promoted.member_id,official.id);
       const request = randomUUID();
       const outcomes = await Promise.all(Array.from({length:5},() => create("Carlos","Brasa",firstBrowser,1,1,request)));
       guest = outcomes[0];
       assert.ok(outcomes.every((row) => row.id === guest.id && row.kind === "confirmed"));
       assert.equal((await create("  alvaro", "nórte",firstBrowser)).id,member.id);
       assert.deepEqual(await create("Álvaro","Norte",hash()),{kind:"existing"});
-      typo = await create("Fleipe","Falcão",hash());
+      typo = await create("Álvrao","Norte",hash());
       assert.equal(typo.kind,"pending_review");
       const concurrent = await Promise.all([create("Juliano","Mares",hash()), create("Juli ano","Mares",hash())]);
       assert.equal(concurrent.filter((row)=>row.kind==="confirmed").length,1);
@@ -100,6 +109,7 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       const snap = await snapshot();
       assert.equal(snap.records.find((row)=>row.id===member.id).participant_type,"member");
       assert.equal(snap.records.find((row)=>row.id===guest.id).participant_type,"guest");
+      assert.equal(snap.records.find((row)=>row.id===typo.id).participant_type,"guest");
       assert.ok(snap.reviews.find((row)=>row.rsvp_id===typo.id).candidates.some((row)=>row.reason === "Grafia semelhante"));
       assert.equal((await rpc(service,"rsvp_state",{p_event:event,p_hash:hash()})).records.length,0);
     });
@@ -153,13 +163,17 @@ await test("Supabase local: integridade, autorização, sessão e Realtime", asy
       const correction = (await snapshot()).reviews.find((row)=>row.rsvp_id===corrected.id);
       assert.ok(correction.candidates.some((row)=>row.id===guest.id));
       const decision = {id:correction.id,revision:correction.revision,resolution:"approve",first_name:"Bernadro",nickname:"Vento",
-        participant_type:"guest",member_id:null,dependents_8_plus:0,dependents_under_8:0};
+        participant_type:"member",member_id:null,dependents_8_plus:0,dependents_under_8:0};
       assert.equal(await change("review",decision),"review_required");
+      assert.ok(!(await snapshot()).members.some((row)=>row.first_name==="Bernadro"));
       const openAgain = (await snapshot()).reviews.find((row)=>row.id===correction.id);
       assert.ok(openAgain.candidates.some((row)=>row.id===newCandidate.id));
       assert.equal(await change("review",decision),"review_required");
       assert.equal(await change("review",{...decision,revision:openAgain.revision}),"updated");
-      assert.equal((await snapshot()).records.find((row)=>row.id===corrected.id).status,"confirmed");
+      const pickedMember = (await snapshot()).records.find((row)=>row.id===corrected.id);
+      assert.equal(pickedMember.status,"confirmed");
+      assert.equal(pickedMember.participant_type,"member");
+      assert.ok((await snapshot()).members.some((row)=>row.id===pickedMember.member_id && row.first_name==="Bernadro"));
       const rejected = await create("Brenardo","Vento",hash());
       const toReject = (await snapshot()).reviews.find((row)=>row.rsvp_id===rejected.id);
       const total = (await snapshot()).counts.total;

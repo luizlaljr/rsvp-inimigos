@@ -147,6 +147,14 @@ test("08, 12–13, 15–16, 18, 20–21 · sessão, Realtime, modais e cópia de
     await visitor.goto("/");
     await sendRsvp(visitor,"Bianca","Riacho");
     await expect(page.getByRole("rowheader", { name: "Bianca Riacho" })).toBeVisible({ timeout: 10_000 });
+    const bianca = page.locator("tr").filter({ has: page.getByRole("rowheader", { name: "Bianca Riacho" }) });
+    await expect(bianca).toContainText("Convidado");
+    await page.getByRole("button", { name: "Ações de Bianca Riacho" }).click();
+    const edit = page.getByRole("dialog");
+    await edit.getByLabel("Classificação").selectOption({ label: "Sócio" });
+    await edit.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(edit).toHaveCount(0);
+    await expect(bianca).toContainText("Sócio");
     await page.context().setOffline(true);
     await expect(page.getByText("Offline", { exact: true })).toBeVisible();
     await sendRsvpAfterFirst(visitor);

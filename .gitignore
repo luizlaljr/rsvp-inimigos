@@ -4,6 +4,7 @@ out/
 .env*
 !.env.example
 /admins.local.txt
+/scripts/admins.txt
 *.tsbuildinfo
 playwright-report/
 test-results/

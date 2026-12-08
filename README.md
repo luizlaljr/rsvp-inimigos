@@ -2,6 +2,8 @@
 
 Aplicação de 19/12/2026 com RSVP público em `/` e painel protegido em `/admin`. O [PRD](01_PRD_RSVP.md) rege as regras e o aceite. O [plano de trabalho](TASKS.md) e a [matriz de testes](TESTES.md) indicam o que foi executado e o que depende de produção.
 
+[RSVP público](https://rsvp-inimigos.vercel.app/) · [Painel administrativo](https://rsvp-inimigos.vercel.app/admin)
+
 ## Desenvolvimento
 
 Pré-requisitos: Node.js 22+, npm e Docker. Use uma instância Supabase descartável exclusiva do projeto.
@@ -40,8 +42,9 @@ Execute integração e E2E em sequência. Ambos criam e removem dados fictícios
 
 ## Operação do evento
 
-- Em terminal privado com credenciais do projeto preferencialmente injetadas no ambiente, verifique a titularidade do número e rode `npm run admins -- provisionar telefone` para cada um dos 11 administradores. Anote o código apenas no canal privado de entrega ao titular. O script testa o login gerado antes de liberar a allowlist. Se o provedor de telefone da instância hospedada não funcionar sem SMS, use `npm run admins -- provisionar interno` para contas ainda não cadastradas. O login continua com o telefone no painel.
-- Para encerrar o acesso, execute `npm run admins -- revogar`. Para revogar as sessões e trocar o código, execute `npm run admins -- rotacionar`. Depois da rotação, entregue o novo código em conversa individual. Use um terminal sem gravação ou redirecionamento de saída.
+- Para cadastrar em produção, abra um terminal privado na pasta do projeto e rode `node --env-file=.env scripts/admins.mjs provisionar telefone` para cada administrador. Informe apenas nome e telefone verificado no formato `+55` com DDD e número. O script testa o login antes de liberar o acesso e mostra o código individual para entrega privada. O login nativo por telefone e código foi validado no Supabase hospedado.
+- Para encerrar o acesso em produção, execute `node --env-file=.env scripts/admins.mjs revogar`. Para revogar as sessões e trocar o código, execute `node --env-file=.env scripts/admins.mjs rotacionar`. Depois da rotação, entregue o novo código em conversa individual. Use um terminal sem gravação ou redirecionamento de saída.
+- Para testar o provisionamento com o Supabase local, use `npm run admins -- provisionar interno` com `.env.local`. O identificador interno é gerado pelo script e mantém o login pelo telefone quando o provedor nativo está indisponível.
 - Em **Ações → Gerenciar sócios**, revise a lista oficial e importe texto/arquivo UTF-8 com duas colunas, primeiro nome e apelido. Use `;`, vírgula ou tabulação como separador. A importação é atômica. Confirme possíveis duplicidades na caixa de revisão, comparando candidatos e motivos.
 - O banco começa com o RSVP fechado. Após provisionar o acesso e importar a lista oficial, marque **Aceitar confirmações** em **Ações → Configurar evento**.
 - **Ações → Configurar evento** altera horário, prazo e o estado de recebimento. O endereço e a data vieram dos artefatos. Para reabrir após o prazo, remova-o ou escolha uma data futura. O evento e o site continuam disponíveis depois da data enquanto a operação gratuita for viável.

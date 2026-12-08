@@ -18,14 +18,14 @@ Os IDs apontam para o [PRD, §11](01_PRD_RSVP.md#11-critérios-de-aceite). **PAS
 | 12 | Vitest confere grupos e ordenação. Playwright verifica cópia integral com filtro e mensagens distintas em sucesso e falha. | PASS local |
 | 13 | Outra sessão recebe confirmação via Realtime. Playwright verifica estado offline e recuperação do snapshot na reconexão. | PASS local |
 | 14 | Anônimo e usuário autenticado sem allowlist não acessam dados nem mutações por RPC/RLS. | PASS local |
-| 15 | Onze contas fictícias provisionadas e autenticadas por identificador interno no ambiente local. No Supabase hospedado, cadastro público bloqueado e login nativo por telefone e senha aprovado com uma conta descartável removida após o teste. | PASS técnico |
+| 15 | Onze contas fictícias provisionadas por identificador interno no ambiente local. Em produção, cadastro público bloqueado e login nativo por telefone e código validado no Supabase e na Vercel com contas descartáveis removidas após o teste. | PASS técnico |
 | 16 | Cookie persistente e reabertura verificados. Refresh mantém a validade. Expiração bloqueia HTTP, RPC, RLS e eventos para socket já aberto. | PASS local |
 | 17 | Revogação com assinatura aberta bloqueia alterações, leitura e novos sinais. Revogação concorrente impede que uma rotação reative a conta. | PASS local |
 | 18 | Rate limit verificado no Postgres e no HTTP. Smoke e Playwright recusam origem indevida. Cookie HttpOnly, bundle público e exclusão de arquivos de ambiente do Git verificados localmente. | PASS local |
 | 19 | Logo idêntico por SHA-256, fotos do Stitch, links exatos, teclado, reduced motion, Axe e layout sem rolagem horizontal em 1440 e 390 px. | PASS local |
 | 20 | Rotas e 404 verificadas no build/smoke. Playwright valida sucesso e edição no RSVP, login e configuração em modal no painel. | PASS local |
 | 21 | Data oficial verificada. Com data do evento no passado, o RSVP continua disponível quando habilitado e sem prazo expirado. | PASS local |
-| 22 | Quotas, pausa e recuperação documentadas. Projeto Vercel Hobby com Next.js vinculado ao GitHub. Smoke público da aplicação e configuração das duas variáveis privadas pendentes. | NOT TESTED |
+| 22 | Quotas, pausa e recuperação documentadas. Vercel Hobby verificada pelo CLI e Supabase Free confirmado pela organização. Deploy liberado no subdomínio vercel.app. Smoke HTTPS aprovado com segredos configurados diretamente pela organização. | PASS produção |
 
 ## Comandos executados
 
@@ -35,4 +35,6 @@ Os IDs apontam para o [PRD, §11](01_PRD_RSVP.md#11-critérios-de-aceite). **PAS
 - A suíte padrão do Playwright teve 6 cenários aprovados no Chromium desktop/mobile. Smoke separado das telas pública e de login com Axe passou no Firefox e no Edge. No executor do Playwright, o projeto optativo do Firefox apresentou falha do processo de página neste Windows. Para repetir essa tentativa, instale o Firefox do Playwright e rode `$env:PLAYWRIGHT_FIREFOX='1'; npm run test:e2e -- --project=firefox`. WebKit não foi executado.
 - A revisão independente encontrou três problemas de concorrência ou integridade e uma lacuna no teste do total individual. Os cenários de correção foram incorporados à suíte. Em cópia isolada, os testes passaram a detectar a remoção dos menores de 8 do total.
 - As migrations foram aplicadas ao Supabase do evento em 08/12/2026. O Auth responde com cadastro público desabilitado, telefone habilitado e JWT de 300 segundos. As leituras públicas de sócios, RSVPs, usuários administrativos, auditoria e sinais Realtime foram recusadas pelo PostgREST hospedado.
-- A aplicação ainda aguarda a validação do deploy Vercel. A lista oficial e os 11 administradores reais serão cadastrados pela organização antes da abertura do RSVP.
+- Em 08/12/2026, o smoke HTTPS confirmou as duas telas, foto, logo, cookie de edição seguro, CSRF, API administrativa protegida e recusa da confirmação com RSVP fechado no deploy GitHub `6fede03`. [Produção](https://rsvp-inimigos.vercel.app)
+- O teste autenticado confirmou código inválido, login por telefone, cookie HTTPS persistente, snapshot do painel, assinatura Realtime e bloqueio de API e RLS depois do logout. A conta fictícia, a allowlist e a sessão do teste foram removidas.
+- A organização cadastra a lista oficial e os 11 administradores antes de abrir o RSVP real.

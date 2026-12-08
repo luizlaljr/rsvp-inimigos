@@ -14,5 +14,5 @@ Fonte de regras e resultados esperados: [PRD, §11](01_PRD_RSVP.md#11-critérios
 
 ## 3. Validação e operação
 
-- [ ] Matriz 01–22, smoke, configuração gratuita e instruções ao organizador. Gate: repetir suíte e registrar resultados reais.
+- [x] Matriz 01–22, smoke local, documentação de operação gratuita e verificação independente. Correções e evidências em [TESTES.md](TESTES.md).
 - [ ] Produção e aceite externo. A exportação do Stitch e as fotos foram fornecidas e integradas. Pendências: autorização no Vercel, confirmação de Supabase Free e da visibilidade do repositório, lista oficial, telefones via canal seguro e política de retenção. Horário e prazo podem ficar em branco.
